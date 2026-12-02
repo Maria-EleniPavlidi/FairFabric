@@ -1,10 +1,10 @@
-# FairFabric — Running the Code
+# FairFabric
 
 These instructions apply to all three versions: **primary fairness, Max-Min, and edge-colored fairness**.
 
 ## Requirements
 
-The experiments were run on **Ubuntu**. You need Python 3 and Gurobi Optimizer with an **active, valid Gurobi license**. Make sure `gurobi_cl` is available on your `PATH`.
+The experiments were run on **Ubuntu**. You need Python and Gurobi Optimizer with an **active, valid Gurobi license**. Make sure `gurobi_cl` is available on your `PATH`.
 
 ## Configuration
 
