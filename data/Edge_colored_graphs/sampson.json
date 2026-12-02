@@ -1,0 +1,362 @@
+{
+ "id": "sampson",
+ "name": "Sampson's monastery",
+ "directed": false,
+ "edge_types": {
+  "blue": "liking",
+  "red": "disliking"
+ },
+ "n": 18,
+ "m": 55,
+ "nodes": [
+  {
+   "id": 0,
+   "label": "Romul_10"
+  },
+  {
+   "id": 1,
+   "label": "Bonaven_5"
+  },
+  {
+   "id": 2,
+   "label": "Hugh_14"
+  },
+  {
+   "id": 3,
+   "label": "Boni_15"
+  },
+  {
+   "id": 4,
+   "label": "Mark_7"
+  },
+  {
+   "id": 5,
+   "label": "Albert_16"
+  },
+  {
+   "id": 6,
+   "label": "Amand_13"
+  },
+  {
+   "id": 7,
+   "label": "Basil_3"
+  },
+  {
+   "id": 8,
+   "label": "Elias_17"
+  },
+  {
+   "id": 9,
+   "label": "Simp_18"
+  },
+  {
+   "id": 10,
+   "label": "Ambrose_9"
+  },
+  {
+   "id": 11,
+   "label": "Berth_6"
+  },
+  {
+   "id": 12,
+   "label": "Peter_4"
+  },
+  {
+   "id": 13,
+   "label": "Louis_11"
+  },
+  {
+   "id": 14,
+   "label": "Victor_8"
+  },
+  {
+   "id": 15,
+   "label": "Winf_12"
+  },
+  {
+   "id": 16,
+   "label": "John_1"
+  },
+  {
+   "id": 17,
+   "label": "Greg_2"
+  }
+ ],
+ "edges": [
+  {
+   "source": 0,
+   "target": 1,
+   "color": "blue"
+  },
+  {
+   "source": 0,
+   "target": 3,
+   "color": "blue"
+  },
+  {
+   "source": 0,
+   "target": 5,
+   "color": "blue"
+  },
+  {
+   "source": 0,
+   "target": 9,
+   "color": "red"
+  },
+  {
+   "source": 0,
+   "target": 10,
+   "color": "blue"
+  },
+  {
+   "source": 0,
+   "target": 16,
+   "color": "red"
+  },
+  {
+   "source": 1,
+   "target": 3,
+   "color": "blue"
+  },
+  {
+   "source": 1,
+   "target": 6,
+   "color": "blue"
+  },
+  {
+   "source": 1,
+   "target": 7,
+   "color": "blue"
+  },
+  {
+   "source": 1,
+   "target": 8,
+   "color": "blue"
+  },
+  {
+   "source": 1,
+   "target": 9,
+   "color": "blue"
+  },
+  {
+   "source": 1,
+   "target": 14,
+   "color": "blue"
+  },
+  {
+   "source": 2,
+   "target": 5,
+   "color": "blue"
+  },
+  {
+   "source": 2,
+   "target": 8,
+   "color": "red"
+  },
+  {
+   "source": 2,
+   "target": 11,
+   "color": "blue"
+  },
+  {
+   "source": 2,
+   "target": 14,
+   "color": "red"
+  },
+  {
+   "source": 2,
+   "target": 15,
+   "color": "blue"
+  },
+  {
+   "source": 3,
+   "target": 5,
+   "color": "blue"
+  },
+  {
+   "source": 3,
+   "target": 7,
+   "color": "red"
+  },
+  {
+   "source": 3,
+   "target": 12,
+   "color": "red"
+  },
+  {
+   "source": 3,
+   "target": 14,
+   "color": "blue"
+  },
+  {
+   "source": 3,
+   "target": 16,
+   "color": "blue"
+  },
+  {
+   "source": 4,
+   "target": 9,
+   "color": "blue"
+  },
+  {
+   "source": 4,
+   "target": 10,
+   "color": "blue"
+  },
+  {
+   "source": 4,
+   "target": 11,
+   "color": "red"
+  },
+  {
+   "source": 4,
+   "target": 16,
+   "color": "red"
+  },
+  {
+   "source": 4,
+   "target": 17,
+   "color": "blue"
+  },
+  {
+   "source": 5,
+   "target": 6,
+   "color": "blue"
+  },
+  {
+   "source": 5,
+   "target": 7,
+   "color": "red"
+  },
+  {
+   "source": 5,
+   "target": 8,
+   "color": "red"
+  },
+  {
+   "source": 5,
+   "target": 12,
+   "color": "red"
+  },
+  {
+   "source": 6,
+   "target": 7,
+   "color": "blue"
+  },
+  {
+   "source": 6,
+   "target": 11,
+   "color": "red"
+  },
+  {
+   "source": 6,
+   "target": 14,
+   "color": "blue"
+  },
+  {
+   "source": 6,
+   "target": 15,
+   "color": "red"
+  },
+  {
+   "source": 6,
+   "target": 17,
+   "color": "red"
+  },
+  {
+   "source": 7,
+   "target": 10,
+   "color": "red"
+  },
+  {
+   "source": 7,
+   "target": 11,
+   "color": "red"
+  },
+  {
+   "source": 7,
+   "target": 12,
+   "color": "red"
+  },
+  {
+   "source": 7,
+   "target": 13,
+   "color": "red"
+  },
+  {
+   "source": 7,
+   "target": 17,
+   "color": "red"
+  },
+  {
+   "source": 8,
+   "target": 9,
+   "color": "blue"
+  },
+  {
+   "source": 8,
+   "target": 11,
+   "color": "red"
+  },
+  {
+   "source": 8,
+   "target": 12,
+   "color": "red"
+  },
+  {
+   "source": 8,
+   "target": 14,
+   "color": "red"
+  },
+  {
+   "source": 9,
+   "target": 12,
+   "color": "red"
+  },
+  {
+   "source": 9,
+   "target": 14,
+   "color": "red"
+  },
+  {
+   "source": 11,
+   "target": 12,
+   "color": "blue"
+  },
+  {
+   "source": 11,
+   "target": 13,
+   "color": "blue"
+  },
+  {
+   "source": 11,
+   "target": 15,
+   "color": "blue"
+  },
+  {
+   "source": 12,
+   "target": 13,
+   "color": "blue"
+  },
+  {
+   "source": 13,
+   "target": 15,
+   "color": "blue"
+  },
+  {
+   "source": 13,
+   "target": 17,
+   "color": "red"
+  },
+  {
+   "source": 14,
+   "target": 17,
+   "color": "red"
+  },
+  {
+   "source": 15,
+   "target": 16,
+   "color": "blue"
+  }
+ ]
+}

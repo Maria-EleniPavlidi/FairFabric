@@ -1,0 +1,231 @@
+{
+ "id": "wiring",
+ "name": "Bank Wiring Room",
+ "directed": false,
+ "edge_types": {
+  "blue": "friendship",
+  "red": "antagonistic behavior"
+ },
+ "n": 14,
+ "m": 32,
+ "nodes": [
+  {
+   "id": 0,
+   "label": null
+  },
+  {
+   "id": 1,
+   "label": null
+  },
+  {
+   "id": 2,
+   "label": null
+  },
+  {
+   "id": 3,
+   "label": null
+  },
+  {
+   "id": 4,
+   "label": null
+  },
+  {
+   "id": 5,
+   "label": null
+  },
+  {
+   "id": 6,
+   "label": null
+  },
+  {
+   "id": 7,
+   "label": null
+  },
+  {
+   "id": 8,
+   "label": null
+  },
+  {
+   "id": 9,
+   "label": null
+  },
+  {
+   "id": 10,
+   "label": null
+  },
+  {
+   "id": 11,
+   "label": null
+  },
+  {
+   "id": 12,
+   "label": null
+  },
+  {
+   "id": 13,
+   "label": null
+  }
+ ],
+ "edges": [
+  {
+   "source": 0,
+   "target": 1,
+   "color": "red"
+  },
+  {
+   "source": 0,
+   "target": 7,
+   "color": "red"
+  },
+  {
+   "source": 0,
+   "target": 8,
+   "color": "blue"
+  },
+  {
+   "source": 1,
+   "target": 2,
+   "color": "red"
+  },
+  {
+   "source": 1,
+   "target": 5,
+   "color": "red"
+  },
+  {
+   "source": 1,
+   "target": 10,
+   "color": "red"
+  },
+  {
+   "source": 1,
+   "target": 11,
+   "color": "red"
+  },
+  {
+   "source": 1,
+   "target": 12,
+   "color": "red"
+  },
+  {
+   "source": 1,
+   "target": 13,
+   "color": "red"
+  },
+  {
+   "source": 2,
+   "target": 5,
+   "color": "blue"
+  },
+  {
+   "source": 2,
+   "target": 7,
+   "color": "red"
+  },
+  {
+   "source": 2,
+   "target": 10,
+   "color": "red"
+  },
+  {
+   "source": 2,
+   "target": 12,
+   "color": "blue"
+  },
+  {
+   "source": 2,
+   "target": 13,
+   "color": "blue"
+  },
+  {
+   "source": 3,
+   "target": 6,
+   "color": "blue"
+  },
+  {
+   "source": 3,
+   "target": 8,
+   "color": "blue"
+  },
+  {
+   "source": 3,
+   "target": 9,
+   "color": "blue"
+  },
+  {
+   "source": 3,
+   "target": 10,
+   "color": "red"
+  },
+  {
+   "source": 3,
+   "target": 12,
+   "color": "blue"
+  },
+  {
+   "source": 4,
+   "target": 10,
+   "color": "red"
+  },
+  {
+   "source": 5,
+   "target": 13,
+   "color": "blue"
+  },
+  {
+   "source": 6,
+   "target": 8,
+   "color": "blue"
+  },
+  {
+   "source": 6,
+   "target": 9,
+   "color": "blue"
+  },
+  {
+   "source": 7,
+   "target": 12,
+   "color": "red"
+  },
+  {
+   "source": 7,
+   "target": 13,
+   "color": "red"
+  },
+  {
+   "source": 8,
+   "target": 9,
+   "color": "blue"
+  },
+  {
+   "source": 9,
+   "target": 10,
+   "color": "red"
+  },
+  {
+   "source": 10,
+   "target": 11,
+   "color": "red"
+  },
+  {
+   "source": 10,
+   "target": 12,
+   "color": "red"
+  },
+  {
+   "source": 10,
+   "target": 13,
+   "color": "red"
+  },
+  {
+   "source": 11,
+   "target": 12,
+   "color": "red"
+  },
+  {
+   "source": 12,
+   "target": 13,
+   "color": "blue"
+  }
+ ]
+}

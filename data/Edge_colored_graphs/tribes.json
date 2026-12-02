@@ -1,0 +1,369 @@
+{
+ "id": "tribes",
+ "name": "Highland tribes (Gahuku-Gama)",
+ "directed": false,
+ "edge_types": {
+  "blue": "alliance (rova)",
+  "red": "hostility (hina)"
+ },
+ "n": 16,
+ "m": 58,
+ "nodes": [
+  {
+   "id": 0,
+   "label": "Gavev"
+  },
+  {
+   "id": 1,
+   "label": "Kotun"
+  },
+  {
+   "id": 2,
+   "label": "Geham"
+  },
+  {
+   "id": 3,
+   "label": "Asaro"
+  },
+  {
+   "id": 4,
+   "label": "Uheto"
+  },
+  {
+   "id": 5,
+   "label": "Seuve"
+  },
+  {
+   "id": 6,
+   "label": "Nagad"
+  },
+  {
+   "id": 7,
+   "label": "Gama"
+  },
+  {
+   "id": 8,
+   "label": "Ove"
+  },
+  {
+   "id": 9,
+   "label": "Alika"
+  },
+  {
+   "id": 10,
+   "label": "Nagam"
+  },
+  {
+   "id": 11,
+   "label": "Gahuk"
+  },
+  {
+   "id": 12,
+   "label": "Masil"
+  },
+  {
+   "id": 13,
+   "label": "Ukudz"
+  },
+  {
+   "id": 14,
+   "label": "Notoh"
+  },
+  {
+   "id": 15,
+   "label": "Kohik"
+  }
+ ],
+ "edges": [
+  {
+   "source": 0,
+   "target": 1,
+   "color": "blue"
+  },
+  {
+   "source": 0,
+   "target": 3,
+   "color": "red"
+  },
+  {
+   "source": 0,
+   "target": 6,
+   "color": "blue"
+  },
+  {
+   "source": 0,
+   "target": 7,
+   "color": "blue"
+  },
+  {
+   "source": 0,
+   "target": 8,
+   "color": "red"
+  },
+  {
+   "source": 0,
+   "target": 9,
+   "color": "red"
+  },
+  {
+   "source": 0,
+   "target": 10,
+   "color": "red"
+  },
+  {
+   "source": 0,
+   "target": 11,
+   "color": "red"
+  },
+  {
+   "source": 1,
+   "target": 6,
+   "color": "blue"
+  },
+  {
+   "source": 1,
+   "target": 7,
+   "color": "blue"
+  },
+  {
+   "source": 1,
+   "target": 8,
+   "color": "red"
+  },
+  {
+   "source": 1,
+   "target": 10,
+   "color": "red"
+  },
+  {
+   "source": 1,
+   "target": 11,
+   "color": "red"
+  },
+  {
+   "source": 1,
+   "target": 14,
+   "color": "red"
+  },
+  {
+   "source": 1,
+   "target": 15,
+   "color": "red"
+  },
+  {
+   "source": 2,
+   "target": 3,
+   "color": "blue"
+  },
+  {
+   "source": 2,
+   "target": 4,
+   "color": "red"
+  },
+  {
+   "source": 2,
+   "target": 6,
+   "color": "red"
+  },
+  {
+   "source": 2,
+   "target": 7,
+   "color": "red"
+  },
+  {
+   "source": 2,
+   "target": 11,
+   "color": "blue"
+  },
+  {
+   "source": 2,
+   "target": 12,
+   "color": "blue"
+  },
+  {
+   "source": 2,
+   "target": 13,
+   "color": "blue"
+  },
+  {
+   "source": 2,
+   "target": 14,
+   "color": "red"
+  },
+  {
+   "source": 2,
+   "target": 15,
+   "color": "red"
+  },
+  {
+   "source": 3,
+   "target": 5,
+   "color": "red"
+  },
+  {
+   "source": 3,
+   "target": 6,
+   "color": "red"
+  },
+  {
+   "source": 3,
+   "target": 7,
+   "color": "red"
+  },
+  {
+   "source": 3,
+   "target": 11,
+   "color": "blue"
+  },
+  {
+   "source": 3,
+   "target": 12,
+   "color": "blue"
+  },
+  {
+   "source": 3,
+   "target": 13,
+   "color": "blue"
+  },
+  {
+   "source": 4,
+   "target": 5,
+   "color": "blue"
+  },
+  {
+   "source": 4,
+   "target": 6,
+   "color": "red"
+  },
+  {
+   "source": 4,
+   "target": 7,
+   "color": "red"
+  },
+  {
+   "source": 4,
+   "target": 11,
+   "color": "red"
+  },
+  {
+   "source": 4,
+   "target": 12,
+   "color": "blue"
+  },
+  {
+   "source": 4,
+   "target": 14,
+   "color": "blue"
+  },
+  {
+   "source": 4,
+   "target": 15,
+   "color": "blue"
+  },
+  {
+   "source": 5,
+   "target": 7,
+   "color": "red"
+  },
+  {
+   "source": 5,
+   "target": 10,
+   "color": "blue"
+  },
+  {
+   "source": 5,
+   "target": 13,
+   "color": "red"
+  },
+  {
+   "source": 6,
+   "target": 7,
+   "color": "blue"
+  },
+  {
+   "source": 6,
+   "target": 10,
+   "color": "red"
+  },
+  {
+   "source": 6,
+   "target": 14,
+   "color": "red"
+  },
+  {
+   "source": 6,
+   "target": 15,
+   "color": "red"
+  },
+  {
+   "source": 7,
+   "target": 10,
+   "color": "red"
+  },
+  {
+   "source": 7,
+   "target": 11,
+   "color": "red"
+  },
+  {
+   "source": 8,
+   "target": 9,
+   "color": "blue"
+  },
+  {
+   "source": 8,
+   "target": 11,
+   "color": "blue"
+  },
+  {
+   "source": 8,
+   "target": 12,
+   "color": "blue"
+  },
+  {
+   "source": 8,
+   "target": 13,
+   "color": "blue"
+  },
+  {
+   "source": 9,
+   "target": 13,
+   "color": "blue"
+  },
+  {
+   "source": 10,
+   "target": 12,
+   "color": "blue"
+  },
+  {
+   "source": 10,
+   "target": 14,
+   "color": "blue"
+  },
+  {
+   "source": 11,
+   "target": 12,
+   "color": "blue"
+  },
+  {
+   "source": 11,
+   "target": 13,
+   "color": "blue"
+  },
+  {
+   "source": 11,
+   "target": 14,
+   "color": "red"
+  },
+  {
+   "source": 12,
+   "target": 13,
+   "color": "blue"
+  },
+  {
+   "source": 14,
+   "target": 15,
+   "color": "blue"
+  }
+ ]
+}
