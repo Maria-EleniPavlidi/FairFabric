@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ILP Solver Visualization (20 Samples)</title>
+
+  <script src="libs/glpk.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+  <script src="js/biofabric_rendering.js"></script>
+  <script src="js/biofabric_lp.js"></script>
+  <script src="js/util.js"></script>
+  <script src="js/helpers/stairsHelper.js"></script>
+  <script src="js/helpers/runwayHelper.js"></script>
+  <script src="js/analyzeGraph.js"></script>
+  <script src="js/heuristics.js"></script>
+  <script src="js/options.js"></script>
+
+  <link rel="stylesheet" href="vis.css" />
+  <style>
+    .samples { display: grid; gap: 16px; margin-top: 14px; }
+    .sample-card { border: 1px solid var(--line); border-radius: 12px; background: #fff; padding: 10px; }
+    .sample-card h2 { margin: 0 0 8px; font-size: 1rem; }
+    .sample-meta { margin: 0 0 10px; font-family: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace; font-size: 0.78rem; color: #34463d; white-space: pre-wrap; }
+    .sample-panes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .sample-pane { border: 1px solid var(--line); border-radius: 10px; overflow: auto; min-height: 320px; }
+    .sample-pane h3 { margin: 0; padding: 8px 10px; font-size: 0.9rem; border-bottom: 1px solid var(--line); background: #f8fbfa; }
+    .sample-pane .canvas-wrap { padding: 8px; }
+    @media (max-width: 900px) { .sample-panes { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <h1>ILP Solver Results Viewer (20 Samples)</h1>
+    <p class="sub">Output of the minority-priority solver: stage 1 maximises red staircases alone, stage 2 blue alone, the final layout protects the colour with the smaller maximum (the minority). A staircase is a monotone triplet: 3 consecutive edges at one hub.</p>
+    <div id="status" class="status"></div>
+    <section id="samples" class="samples"></section>
+  </main>
+
+  <script>
+    // Open e.g.  http://localhost:8000/vis5_minority.html            (shows every graph found in examples/)
+    //            http://localhost:8000/vis5_minority.html?graphs=minority_demo,karate_club_data&dir=examples/
+    const URL_PARAMS = new URLSearchParams(location.search);
+    const DATA_DIR = URL_PARAMS.get("dir") || "examples/";
+    const FALLBACK_GRAPHS = ["minority_demo", "teaser_maybe", "Romeo_Juliet_conf", "karate_club_data"];
+
+    // python3 -m http.server shows a directory listing: use it to find the graphs automatically.
+    // A graph is listed if there is <graph>_minority_stats.json (solved) or a plain <graph>.json (not solved yet).
+    async function discoverGraphs(dir) {
+      try {
+        const response = await fetch(dir);
+        if (!response.ok) return [];
+        const html = await response.text();
+        const names = new Set();
+        for (const m of html.matchAll(/href="([^"]+)"/g)) {
+          const file = decodeURIComponent(m[1]).split("/").pop();
+          let mm = file.match(/^(.+)_minority_stats\.json$/);
+          if (mm) { names.add(mm[1]); continue; }
+          mm = file.match(/^(.+)\.json$/);
+          if (mm && !/summary|stats|stage|gurobi|info/i.test(mm[1])) names.add(mm[1]);
+        }
+        return [...names].sort((a, b) => a.localeCompare(b));
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function setStatus(message, isError = false) {
+      const status = document.getElementById("status");
+      status.textContent = message;
+      status.classList.toggle("error", isError);
+    }
+
+    async function fetchText(path) {
+      const response = await fetch(path);
+      if (!response.ok) throw new Error("Could not read " + path + " (HTTP " + response.status + ")");
+      return response.text();
+    }
+
+    async function fetchTextAllowMissing(path) {
+      const response = await fetch(path);
+      if (!response.ok) return null;
+      return response.text();
+    }
+
+    async function fetchJsonAllowMissing(path) {
+      const response = await fetch(path);
+      if (!response.ok) return null;
+      try { return await response.json(); } catch (e) { return null; }
+    }
+
+    async function fetchJson(path) {
+      const response = await fetch(path);
+      if (!response.ok) throw new Error("Could not read " + path + " (HTTP " + response.status + ")");
+      return response.json();
+    }
+
+    function parseSolution(solText) {
+      let objective = null;
+      let active = 0;
+      let total = 0;
+      for (const line of solText.split("\n")) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        if (trimmed.startsWith("#") && trimmed.toLowerCase().includes("objective value")) {
+          const m = trimmed.match(/=\s*([-+]?\d*\.?\d+)/);
+          if (m) objective = Number(m[1]);
+          continue;
+        }
+        const p = trimmed.split(/\s+/);
+        if (p.length < 2) continue;
+        const v = Number(p[1]);
+        if (Number.isNaN(v)) continue;
+        total += 1;
+        if (v > 0.5) active += 1;
+      }
+      return { objective, active, total };
+    }
+
+    function getRunStatus(solText, stats) {
+      if (!solText) return "missing_sol_file";
+      if (!stats || stats.total === 0) return "no_solution_values";
+      if (stats.objective === null) return "not_terminated_or_no_incumbent";
+      return "solved";
+    }
+
+    // STAIRCASES ARE TRIPLETS = 3 consecutive edge columns that all start at the same hub node
+    // (counting rule read from the layout that is actually DRAWN: node rows + edge columns).
+    //   monotone triplet     : other endpoints strictly monotone in node rows (the hub's own row does not
+    //                          matter) -> counted.  k monotone edges = k-2 staircases.
+    //   non-monotone triplet : counted only if the window shifted by one edge (same hub) is a monotone
+    //                          triplet, i.e. its first two (or last two) edges continue a staircase and the
+    //                          third edge goes the opposite way.   (only if nonMonotone is true)
+    //   class (per staircase): blue hub -> blue if at least one of its 3 neighbours is blue, else mixed;
+    //                          red  hub -> red  if at least one of its 3 neighbours is red,  else mixed
+    //   big staircase (run)  : chain of counted triplets of one hub in consecutive columns (display only)
+    function layoutStairStats(graph, nodeOrder, edgeOrder, nonMonotone) {
+      const color = new Map(graph.nodes.map((n) => [String(n.id), (n.color || "unknown").toLowerCase()]));
+      const row = new Map(nodeOrder.map((id, i) => [String(id), i]));
+      const edgesById = new Map(graph.links.map((e) => [String(e.id), e]));
+      const cols = edgeOrder.map(String).filter((id) => edgesById.has(id));
+      const ends = (id) => { const e = edgesById.get(id); return [String(e.source), String(e.target)]; };
+      const other = (id, c) => { const [s, t] = ends(id); return s === c ? t : s; };
+      const unitClass = (cc, nb) => {
+        if (cc === "blue") return nb.includes("blue") ? "blue" : "mixed";
+        if (cc === "red") return nb.includes("red") ? "red" : "mixed";
+        return "other";
+      };
+
+      const wins = new Map();                       // "hub|start" -> monotone?
+      const entries = [];
+      for (let i = 0; i + 2 < cols.length; i++) {
+        const trio = [cols[i], cols[i + 1], cols[i + 2]];
+        const [ea, eb, ec] = trio.map(ends);
+        const common = [...new Set(ea)].filter((x) => eb.includes(x) && ec.includes(x));
+        for (const ctr of common) {
+          const o = trio.map((id) => other(id, ctr));
+          if (new Set(o).size < 3) continue;
+          const p = o.map((x) => row.get(x));
+          if (p.some((x) => x === undefined)) continue;
+          const mono = (p[0] < p[1] && p[1] < p[2]) || (p[0] > p[1] && p[1] > p[2]);
+          wins.set(ctr + "|" + i, mono);
+          entries.push({ ctr, i, mono, trio, o });
+        }
+      }
+
+      const counts = { blue: 0, red: 0, mixed: 0, other: 0 };
+      const stairs = [];
+      for (const w of entries) {
+        const counted = w.mono || (nonMonotone &&
+          (wins.get(w.ctr + "|" + (w.i - 1)) === true || wins.get(w.ctr + "|" + (w.i + 1)) === true));
+        if (!counted) continue;
+        const klass = unitClass(color.get(w.ctr), w.o.map((n) => color.get(n)));
+        counts[klass]++;
+        stairs.push({ center: w.ctr, start: w.i, monotone: w.mono, klass, edges: w.trio, neighbours: w.o });
+      }
+
+      const byHub = new Map();
+      for (const s of stairs) { if (!byHub.has(s.center)) byHub.set(s.center, []); byHub.get(s.center).push(s); }
+      const runs = [];
+      for (const [ctr, lst] of byHub.entries()) {
+        lst.sort((x, y) => x.start - y.start);
+        let k = 0;
+        while (k < lst.length) {
+          let j = k;
+          while (j + 1 < lst.length && lst[j + 1].start === lst[j].start + 1) j++;
+          const chain = lst.slice(k, j + 1);
+          const edges = cols.slice(chain[0].start, chain[chain.length - 1].start + 3);
+          const neighbours = edges.map((id) => other(id, ctr));
+          runs.push({
+            center: ctr, centerColor: color.get(ctr), edges, neighbours,
+            nColors: neighbours.map((n) => color.get(n)),
+            units: chain.length,
+            mono: chain.filter((x) => x.monotone).length,
+            nonMono: chain.filter((x) => !x.monotone).length,
+            runCounts: { blue: chain.filter((x) => x.klass === "blue").length,
+                         red: chain.filter((x) => x.klass === "red").length,
+                         mixed: chain.filter((x) => x.klass === "mixed").length },
+            firstCol: chain[0].start
+          });
+          k = j + 1;
+        }
+      }
+      runs.sort((x, y) => x.firstCol - y.firstCol);
+
+      const monoCount = stairs.filter((s) => s.monotone).length;
+      return {
+        staircaseCount: stairs.length,
+        tripletCount: monoCount,
+        nonMonotoneCount: stairs.length - monoCount,
+        runCount: runs.length,
+        blueStaircases: counts.blue,
+        redStaircases: counts.red,
+        mixedStaircases: counts.mixed,
+        stairImbalance: Math.abs(counts.blue - counts.red),
+        runs
+      };
+    }
+
+    function staircaseDetails(f) {
+      if (!f.runs.length) return "(no staircases)";
+      return f.runs.map((s, i) =>
+        "#" + (i + 1) + " big staircase, hub " + s.center + " (" + s.centerColor + "), " + s.edges.length +
+        " edges = " + s.units + " staircases (" + s.mono + " monotone + " + s.nonMono + " non-monotone; blue " +
+        s.runCounts.blue + " / red " + s.runCounts.red + " / mixed " + s.runCounts.mixed + "), neighbours " +
+        s.nColors.map((c) => (c || "?")[0].toUpperCase()).join("")
+      ).join("\n");
+    }
+
+    function compareIds(a, b) {
+      const aNum = Number(a);
+      const bNum = Number(b);
+      const aIsNum = !Number.isNaN(aNum);
+      const bIsNum = !Number.isNaN(bNum);
+      if (aIsNum && bIsNum) return aNum - bNum;
+      return String(a).localeCompare(String(b), undefined, { numeric: true });
+    }
+
+    // The solver script writes the final column of every edge into pos_e*
+    // (blue staircases | red staircases | inactive edges), so the order is used as it is.
+    function parseEdgeOrderFromPos(solText, expectedEdgeIds, graph) {
+      const expectedSet = new Set(expectedEdgeIds.map((id) => String(id)));
+      const posByEdge = new Map();
+      for (const rawLine of solText.split("\n")) {
+        const mE = rawLine.trim().match(/^pos_e([^_\s]+)\s+([-+]?\d*\.?\d+(?:[eE][-+]?\d+)?)\s*$/);
+        if (!mE) continue;
+        const edgeId = String(mE[1]);
+        const pos = Number(mE[2]);
+        if (!Number.isNaN(pos) && expectedSet.has(edgeId)) posByEdge.set(edgeId, pos);
+      }
+      const ids = expectedEdgeIds.map((id) => String(id));
+      const order = ids.slice().sort((x, y) => {
+        const px = posByEdge.has(x) ? posByEdge.get(x) : Infinity;
+        const py = posByEdge.has(y) ? posByEdge.get(y) : Infinity;
+        return (px - py) || compareIds(x, y);
+      });
+      return { order };
+    }
+
+    function parseNodeOrderFromPos(solText, expectedNodeIds) {
+      const expectedSet = new Set(expectedNodeIds.map((id) => String(id)));
+      const posByNode = new Map();
+      for (const rawLine of solText.split("\n")) {
+        const line = rawLine.trim();
+        const m = line.match(/^pos_n([^_\s]+)\s+([-+]?\d*\.?\d+(?:[eE][-+]?\d+)?)\s*$/);
+        if (!m) continue;
+        const nodeId = String(m[1]);
+        const pos = Number(m[2]);
+        if (Number.isNaN(pos)) continue;
+        if (!expectedSet.has(nodeId)) continue;
+        posByNode.set(nodeId, pos);
+      }
+
+      const present = expectedNodeIds
+        .map((id) => String(id))
+        .filter((id) => posByNode.has(id))
+        .sort((a, b) => {
+          const d = posByNode.get(a) - posByNode.get(b);
+          if (d !== 0) return d;
+          return compareIds(a, b);
+        });
+
+      const missing = expectedNodeIds
+        .map((id) => String(id))
+        .filter((id) => !posByNode.has(id))
+        .sort((a, b) => compareIds(a, b));
+
+      return { order: [...present, ...missing] };
+    }
+
+    function renderPanel(targetEl, graph, nodeOrder, edgeOrder) {
+      targetEl.innerHTML = "";
+      const nodesById = new Map(graph.nodes.map((n) => [String(n.id), n]));
+      const edgesById = new Map(graph.links.map((e) => [String(e.id), e]));
+      const orderedNodes = nodeOrder.map((id) => nodesById.get(String(id))).filter(Boolean);
+      const orderedEdges = edgeOrder.map((id) => edgesById.get(String(id))).filter(Boolean);
+      const analysis = analyzeGraph(orderedNodes, orderedEdges);
+      targetEl.appendChild(render_biofabric(graph, nodeOrder, edgeOrder, analysis, "a", "b", false, 8, 8, true, true));
+    }
+
+    // Output of solve_fairness_lp_group_2 (minority priority):  <dir>/<graph>_minority_stats.json  +
+    // <graph>_minority_stage{1,2,3}.sol.  The final layouts (blue | red | inactive edge order) are stored in
+    // the stats file, so they are used when present; the raw .sol positions are only a fallback.
+    const RUNS = [
+      { key: "stage1", stage: 1, label: "Stage 1 - maximize RED alone" },
+      { key: "stage2", stage: 2, label: "Stage 2 - maximize BLUE alone" },
+      { key: "stage3", stage: 3, label: "FINAL - minority priority" }
+    ];
+
+    async function loadSample(graphName) {
+      const base = DATA_DIR + graphName;
+      const [graph, report, ...sols] = await Promise.all([
+        fetchJson(base + ".json"),
+        fetchJsonAllowMissing(base + "_minority_stats.json"),
+        ...RUNS.map((r) => fetchTextAllowMissing(base + "_minority_stage" + r.stage + ".sol"))
+      ]);
+
+      const defaultNodeOrder = graph.nodes.map((n) => n.id);
+      const defaultEdgeOrder = graph.links
+        .slice()
+        .sort((a, b) => (a.source - b.source) || (a.target - b.target))
+        .map((e) => e.id);
+      const nodeIdMap = new Map(graph.nodes.map((n) => [String(n.id), n.id]));
+      const edgeIdMap = new Map(graph.links.map((e) => [String(e.id), e.id]));
+
+      const runs = RUNS.map((run, i) => {
+        const sol = sols[i];
+        const info = report && report.stages ? report.stages.find((s) => s.stage === run.stage) : null;
+        const layout = info && info.layout ? info.layout : null;
+        let orderNode, orderEdge, source;
+        if (layout) {
+          orderNode = layout.node_order.map((id) => nodeIdMap.get(String(id))).filter((id) => id !== undefined);
+          orderEdge = layout.edge_order.map((id) => edgeIdMap.get(String(id))).filter((id) => id !== undefined);
+          source = "layout from stats.json";
+        } else if (sol) {
+          orderNode = parseNodeOrderFromPos(sol, defaultNodeOrder).order.map((id) => nodeIdMap.get(id)).filter((id) => id !== undefined);
+          orderEdge = parseEdgeOrderFromPos(sol, defaultEdgeOrder, graph).order.map((id) => edgeIdMap.get(id)).filter((id) => id !== undefined);
+          source = "raw .sol positions (no stats.json)";
+        } else {
+          orderNode = defaultNodeOrder.slice();
+          orderEdge = defaultEdgeOrder.slice();
+          source = "no solution";
+        }
+        // same counting rule as the solver: monotone triplets only
+        const fair = layoutStairStats(graph, orderNode, orderEdge, false);
+        const row = new Map(orderNode.map((id, k) => [String(id), k]));
+        const totalLength = graph.links.reduce((acc, e) => acc + Math.abs(row.get(String(e.source)) - row.get(String(e.target))), 0);
+        const status = info ? info.status : (sol ? "unknown (no stats.json)" : "missing_sol_file");
+        const agrees = layout
+          ? (fair.redStaircases === layout.red_units && fair.blueStaircases === layout.blue_units &&
+             fair.staircaseCount === layout.staircase_count)
+          : null;
+        return { ...run, info, layout, orderNode, orderEdge, source, fair, totalLength, status, agrees };
+      });
+
+      return { graphName, safeKey: graphName.replace(/[^a-zA-Z0-9_-]/g, "_"), graph, report, runs };
+    }
+
+    function reportMeta(data) {
+      const r = data.report;
+      if (!r) return "(no " + data.graphName + "_minority_stats.json found - run the solver first)";
+      const m = r.independent_maxima;
+      const lines = ["status: " + r.status];
+      if (m) {
+        lines.push("independent maxima: red = " + m.red + ", blue = " + m.blue);
+        lines.push("minority (smaller maximum) = " + r.minority_color + "  -> its count is fixed to " + r.minority_target +
+          "; majority = " + r.majority_color + ", maximised next, then total edge length minimised" +
+          (r.tie_policy_applied ? "  [equal maxima: tie policy " + r.tie_priority + "]" : ""));
+        if (r.majority_loss_from_independent_maximum !== undefined)
+          lines.push("majority staircases given up for the minority: " + r.majority_loss_from_independent_maximum);
+      }
+      if (r.message) lines.push(r.message);
+      return lines.join("\n");
+    }
+
+    function runMeta(run) {
+      const f = run.fair;
+      let text = "  " + run.label + ": " + run.status + "\n" +
+        "        STAIRCASES (monotone triplets): " + f.staircaseCount + "   Red: " + f.redStaircases +
+        " | Blue: " + f.blueStaircases + " | Mixed: " + f.mixedStaircases + "\n" +
+        "        total edge length " + run.totalLength + ", " + f.runCount + " big staircases  [" + run.source + "]";
+      if (run.agrees === false) text += "\n        WARNING: viewer count differs from the solver's count for this layout";
+      return text;
+    }
+
+    function renderSampleCard(data) {
+      const samples = document.getElementById("samples");
+      const card = document.createElement("article");
+      card.className = "sample-card";
+
+      const meta = "nodes=" + data.graph.nodes.length + ", edges=" + data.graph.links.length + "\n" +
+        reportMeta(data) + "\n\n" + data.runs.map(runMeta).join("\n");
+      const details = data.runs.map((r) => r.label + "\n" + staircaseDetails(r.fair)).join("\n\n");
+      const panes = data.runs.map((r) =>
+        `<article class="sample-pane"><h3>${r.label}</h3><div class="canvas-wrap" id="${r.key}-${data.safeKey}"></div></article>`
+      ).join("\n");
+
+      card.innerHTML = `
+          <h2>${data.graphName}</h2>
+          <pre class="sample-meta"></pre>
+          <details><summary>staircase details</summary><pre class="sample-meta details-pre"></pre></details>
+          <section class="sample-panes">
+            <article class="sample-pane"><h3>Original</h3><div class="canvas-wrap" id="orig-${data.safeKey}"></div></article>
+            ${panes}
+          </section>
+      `;
+      card.querySelector("pre.sample-meta").textContent = meta;
+      card.querySelector("pre.details-pre").textContent = details;
+      samples.appendChild(card);
+
+      renderPanel(card.querySelector(`#orig-${data.safeKey}`), data.graph, data.graph.nodes.map((n) => n.id), data.graph.links.map((e) => e.id));
+      for (const r of data.runs) {
+        renderPanel(card.querySelector(`#${r.key}-${data.safeKey}`), data.graph, r.orderNode, r.orderEdge);
+      }
+    }
+
+    function renderErrorCard(name, message) {
+      const card = document.createElement("article");
+      card.className = "sample-card";
+      card.innerHTML = "<h2></h2><pre class='sample-meta'></pre>";
+      card.querySelector("h2").textContent = name + "  (could not be shown)";
+      card.querySelector("pre").textContent = message;
+      document.getElementById("samples").appendChild(card);
+    }
+
+    async function main() {
+      setStatus("Looking for graphs in " + DATA_DIR + " ...");
+      let names, how;
+      if (URL_PARAMS.get("graphs")) {
+        names = URL_PARAMS.get("graphs").split(",").map((s) => s.trim()).filter(Boolean);
+        how = "from ?graphs=";
+      } else {
+        names = await discoverGraphs(DATA_DIR);
+        how = "found in " + DATA_DIR;
+        if (!names.length) { names = FALLBACK_GRAPHS; how = "default list - no directory listing available in " + DATA_DIR; }
+      }
+
+      const failures = [];
+      let loaded = 0;
+      for (const graphName of names) {
+        try {
+          renderSampleCard(await loadSample(graphName));
+          loaded++;
+        } catch (e) {
+          console.error(e);
+          failures.push(`${graphName}: ${e.message}`);
+          renderErrorCard(graphName, e.message + "\n\nExpected files in " + DATA_DIR + ":\n  " + graphName + ".json\n  " +
+            graphName + "_minority_stats.json  (written by the solver)");
+        }
+      }
+      const summary = loaded + " of " + names.length + " graph(s) shown (" + how + "): " + names.join(", ");
+      if (failures.length) {
+        setStatus(summary + "\n\nProblems:\n" + failures.join("\n") +
+          "\n(open the page through a local web server; the graph .json files must be inside " + DATA_DIR + ")", true);
+      } else {
+        setStatus(summary);
+      }
+    }
+
+    main();
+  </script>
+</body>
+</html>
